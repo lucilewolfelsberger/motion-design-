@@ -1,43 +1,378 @@
+<!DOCTYPE html>
+<html lang="fr">
 <head>
-  <!-- Some standard html stuff -->
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">  
-  <!-- A short and witty title does the trick -->
-  <title>AR Example with Aframe and MindAR</title>
-  <!-- Import Scripts for Aframe, mind-ar and Aframe extras for animation -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Meilleurs Vœux 2027 — WebAR</title>
   <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
   <script src="https://cdn.jsdelivr.net/gh/c-frame/aframe-extras@7.6.0/dist/aframe-extras.min.js"></script>
+  <style>
+    :root {
+      --card-navy: #111e2e;
+      --card-navy-glass: rgba(17, 30, 46, 0.74);
+      --card-gold: #e5be69;
+      --card-burgundy: #741c2c;
+      --card-burgundy-bright: #9e243a;
+      --card-blue: #a7cce8;
+      --card-cream: #f6eed7;
+    }
 
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--card-navy);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--card-cream);
+    }
+
+    .ar-ui {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(16px, env(safe-area-inset-top)) 18px max(20px, env(safe-area-inset-bottom));
+    }
+
+    .ar-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .ar-brand {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 15px;
+      border-radius: 999px;
+      background: var(--card-navy-glass);
+      border: 1.5px solid rgba(229, 190, 105, 0.55);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    .ar-stamp-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      background: var(--card-burgundy-bright);
+      border: 1px solid var(--card-gold);
+      box-shadow: 0 0 10px rgba(158, 36, 58, 0.65);
+    }
+
+    .ar-brand-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--card-cream);
+    }
+
+    .ar-brand-sub {
+      font-size: 0.75rem;
+      color: var(--card-gold);
+      font-weight: 600;
+    }
+
+    .ar-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--card-navy-glass);
+      border: 1.5px solid rgba(167, 204, 232, 0.35);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--card-blue);
+      transition: all 0.3s ease;
+    }
+
+    .ar-status.found {
+      background: rgba(116, 28, 44, 0.78);
+      border-color: var(--card-gold);
+      color: var(--card-cream);
+      box-shadow: 0 0 18px rgba(229, 190, 105, 0.28);
+    }
+
+    .ar-reticle-wrap {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 15;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .ar-reticle-wrap.hidden {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+
+    .ar-reticle {
+      width: min(76vw, 350px);
+      aspect-ratio: 1.45 / 1;
+      position: relative;
+      border-radius: 16px;
+      box-shadow: 0 0 0 9999px rgba(10, 18, 28, 0.22);
+    }
+
+    .ar-corner {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-color: var(--card-gold);
+      border-style: solid;
+    }
+
+    .ar-corner.tl { top: -2px; left: -2px; border-width: 3px 0 0 3px; border-top-left-radius: 12px; }
+    .ar-corner.tr { top: -2px; right: -2px; border-width: 3px 3px 0 0; border-top-right-radius: 12px; }
+    .ar-corner.bl { bottom: -2px; left: -2px; border-width: 0 0 3px 3px; border-bottom-left-radius: 12px; }
+    .ar-corner.br { bottom: -2px; right: -2px; border-width: 0 3px 3px 0; border-bottom-right-radius: 12px; }
+
+    .ar-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ar-hint {
+      pointer-events: auto;
+      max-width: 420px;
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 18px;
+      background: var(--card-navy-glass);
+      border: 1.5px solid rgba(229, 190, 105, 0.5);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      text-align: center;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .ar-hint.hidden {
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+    }
+
+    .ar-hint-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--card-gold);
+      margin-bottom: 3px;
+    }
+
+    .ar-hint-text {
+      font-size: 0.8rem;
+      line-height: 1.4;
+      color: var(--card-cream);
+    }
+
+    .ar-actions {
+      pointer-events: auto;
+      display: flex;
+      gap: 8px;
+    }
+
+    .ar-btn {
+      border: 1.5px solid rgba(229, 190, 105, 0.55);
+      background: var(--card-navy-glass);
+      color: var(--card-cream);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .ar-btn:hover {
+      border-color: var(--card-gold);
+      color: var(--card-gold);
+    }
+
+    .ar-btn.active {
+      background: var(--card-burgundy-bright);
+      border-color: var(--card-gold);
+      color: var(--card-cream);
+    }
+  </style>
+  <script>
+    AFRAME.registerComponent('smooth-target', {
+      schema: {
+        factor: { type: 'number', default: 0.14 }
+      },
+      init: function () {
+        this.targetPos = new THREE.Vector3();
+        this.targetQuat = new THREE.Quaternion();
+        this.hasTarget = false;
+
+        this.el.addEventListener('targetFound', () => {
+          this.hasTarget = false;
+        });
+      },
+      tick: function () {
+        const obj = this.el.object3D;
+        if (!obj.visible) {
+          this.hasTarget = false;
+          return;
+        }
+
+        if (!this.hasTarget) {
+          this.targetPos.copy(obj.position);
+          this.targetQuat.copy(obj.quaternion);
+          this.hasTarget = true;
+          return;
+        }
+
+        const t = Math.min(1, Math.max(0.02, this.data.factor));
+        this.targetPos.copy(obj.position);
+        this.targetQuat.copy(obj.quaternion);
+
+        obj.position.lerp(this.targetPos, t);
+        obj.quaternion.slerp(this.targetQuat, t);
+      }
+    });
+  </script>
 </head>
 <body>
-    <!-- Create a Scene and identify the image target -->
-    <a-scene
-    mindar-image="imageTargetSrc: ./ARtargetImage.mind; maxTrack: 1; filterMinCF: 0.001; filterBeta:30; missTolerance:30;" 
-    color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights" 
-    device-orientation-permission-ui="enabled: false" 
+  <div class="ar-ui">
+    <div class="ar-topbar">
+      <div class="ar-brand">
+        <span class="ar-stamp-dot"></span>
+        <div>
+          <div class="ar-brand-title">Meilleurs Vœux 2027</div>
+          <div class="ar-brand-sub">Édition WebAR</div>
+        </div>
+      </div>
+      <div class="ar-status" id="ar-status">Recherche de la carte…</div>
+    </div>
+
+    <div class="ar-bottom">
+      <div class="ar-hint" id="ar-hint">
+        <div class="ar-hint-title">Scannez la carte de vœux</div>
+        <div class="ar-hint-text">Placez la carte entière dans le cadre pour lancer l'animation 3D.</div>
+      </div>
+      <div class="ar-actions">
+        <button class="ar-btn" id="toggle-anim-btn" type="button">Pause / Lecture</button>
+        <button class="ar-btn" id="toggle-hint-btn" type="button">Masquer le cadre</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ar-reticle-wrap" id="ar-reticle">
+    <div class="ar-reticle">
+      <span class="ar-corner tl"></span>
+      <span class="ar-corner tr"></span>
+      <span class="ar-corner bl"></span>
+      <span class="ar-corner br"></span>
+    </div>
+  </div>
+
+  <a-scene
+    mindar-image="imageTargetSrc: ./ARtargetImage.mind; maxTrack: 1; filterMinCF: 0.00001; filterBeta: 0.1; warmupTolerance: 8; missTolerance: 20;"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights"
+    device-orientation-permission-ui="enabled: false"
     vr-mode-ui="enabled: false"
     id="scene"
-    >
-        <!-- Load an asset - GLTF Model -->
-        <a-assets>
-        <a-asset-item id="Planet" response-type="arraybuffer" src="./Little_Planet.glb"></a-asset-item>
-        </a-assets>
-        
-        <!-- Add a camera -->
-        <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
-        
-        <!-- call the entity and load the model -->
-        <!-- define Position, Rotation and Scale of the model -->
-        <a-entity mindar-image-target="targetIndex: 0">
-            <a-gltf-model
-                animation-mixer
-                position="0 0 0.5"
-                rotation="90 0 0"
-                scale="0.5 0.5 0.5"
-                src="#Planet"
-                id="DerPlanet"
-            ></a-gltf-model>
-        </a-entity>
-    </a-scene>
+  >
+    <a-assets>
+      <a-asset-item id="CarteModel" response-type="arraybuffer" src="./Carte-de-voeux.glb"></a-asset-item>
+    </a-assets>
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <a-entity id="ar-target" mindar-image-target="targetIndex: 0" smooth-target="factor: 0.14">
+      <a-gltf-model
+        id="CarteVoeux"
+        src="#CarteModel"
+        animation-mixer="loop: repeat"
+        position="0 0 0.2"
+        rotation="90 0 0"
+        scale="1 1 1"
+      ></a-gltf-model>
+    </a-entity>
+  </a-scene>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const targetEl = document.getElementById('ar-target');
+      const modelEl = document.getElementById('CarteVoeux');
+      const statusEl = document.getElementById('ar-status');
+      const hintEl = document.getElementById('ar-hint');
+      const reticleEl = document.getElementById('ar-reticle');
+      const toggleAnimBtn = document.getElementById('toggle-anim-btn');
+      const toggleHintBtn = document.getElementById('toggle-hint-btn');
+
+      let isPaused = false;
+      let uiHiddenByUser = false;
+
+      if (targetEl) {
+        targetEl.addEventListener('targetFound', () => {
+          if (statusEl) {
+            statusEl.textContent = 'Animation active';
+            statusEl.classList.add('found');
+          }
+          if (hintEl) hintEl.classList.add('hidden');
+          if (reticleEl) reticleEl.classList.add('hidden');
+        });
+
+        targetEl.addEventListener('targetLost', () => {
+          if (statusEl) {
+            statusEl.textContent = 'Recherche de la carte…';
+            statusEl.classList.remove('found');
+          }
+          if (!uiHiddenByUser) {
+            if (hintEl) hintEl.classList.remove('hidden');
+            if (reticleEl) reticleEl.classList.remove('hidden');
+          }
+        });
+      }
+
+      if (toggleAnimBtn && modelEl) {
+        toggleAnimBtn.addEventListener('click', () => {
+          isPaused = !isPaused;
+          modelEl.setAttribute('animation-mixer', isPaused ? 'timeScale: 0' : 'timeScale: 1; loop: repeat');
+          toggleAnimBtn.classList.toggle('active', isPaused);
+          toggleAnimBtn.textContent = isPaused ? 'Lecture' : 'Pause / Lecture';
+        });
+      }
+
+      if (toggleHintBtn) {
+        toggleHintBtn.addEventListener('click', () => {
+          uiHiddenByUser = !uiHiddenByUser;
+          if (hintEl) hintEl.classList.toggle('hidden', uiHiddenByUser);
+          if (reticleEl) reticleEl.classList.toggle('hidden', uiHiddenByUser);
+          toggleHintBtn.textContent = uiHiddenByUser ? 'Afficher le cadre' : 'Masquer le cadre';
+        });
+      }
+    });
+  </script>
 </body>
+</html>
