@@ -54,8 +54,17 @@
     vr-mode-ui="enabled: false"
     id="scene"
   >
-    <a-assets>
-      <a-asset-item id="CarteModel" response-type="arraybuffer" src="./cartedevoeux.glb"></a-asset-item>
+   <a-assets>
+      <video
+        id="CarteVideo"
+        src="./cartedevoeux.mp4"
+        preload="auto"
+        loop
+        muted
+        playsinline
+        webkit-playsinline
+        crossorigin="anonymous"
+      ></video>
     </a-assets>
 
     <a-light type="ambient" intensity="0.95"></a-light>
@@ -63,16 +72,27 @@
 
     <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
-    <a-entity id="ar-target" mindar-image-target="targetIndex: 0" smooth-target="factor: 0.14">
-      <a-gltf-model
+  <a-entity id="ar-target" mindar-image-target="targetIndex: 0" smooth-target="factor: 0.14">
+      <a-video
         id="CarteVoeux"
-        src="#CarteModel"
-        animation-mixer="loop: repeat; timeScale: 0.45"
-        position="0 0 0.35"
-        rotation="90 0 0"
-        scale="0.8 0.8 0.8"
-      ></a-gltf-model>
+        src="#CarteVideo"
+        width="1"
+        height="0.7"
+        position="0 0 0.005"
+      ></a-video>
     </a-entity>
   </a-scene>
+  <script>
+    const target = document.querySelector('#ar-target');
+    const video = document.querySelector('#CarteVideo');
+
+    target.addEventListener('targetFound', () => {
+      video.play();
+    });
+
+    target.addEventListener('targetLost', () => {
+      video.pause();
+    });
+  </script>
 </body>
 </html>
